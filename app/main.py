@@ -2,7 +2,6 @@ import streamlit as st
 import pandas as pd
 import plotly.express as px
 import requests
-import xml.etree.ElementTree as ET
 from datetime import datetime
 
 st.set_page_config(page_title="Gastos Deputados", page_icon="💰", layout="wide")
@@ -14,40 +13,38 @@ API_BASE = "https://dadosabertos.camara.leg.br/api/v2"
 
 @st.cache_data(ttl=3600)
 def get_deputados():
-    """Busca lista de deputados"""
-    url = f"{API_BASE}/deputados?itens=50"
-    response = requests.get(url, timeout=30)
-    if response.status_code == 200:
-        root = ET.fromstring(response.content)
-        deputados = []
-        for dep in root.findall('.//deputado'):
-            deputados.append({
-                'id': dep.find('id').text,
-                'nome': dep.find('nome').text,
-                'partido': dep.find('siglaPartido').text,
-                'uf': dep.find('siglaUf').text
-            })
-        return deputados
+    """Busca lista de deputados (JSON)"""
+    url = f"{API_BASE}/deputados?itens=50&formato=json"
+    try:
+        response = requests.get(url, timeout=30)
+        if response.status_code == 200:
+            data = response.json()
+            return data.get('dados', [])
+    except Exception as e:
+        st.error(f"Erro ao buscar deputados: {e}")
     return []
 
 @st.cache_data(ttl=3600)
 def get_despesas(deputado_id, year, month):
-    """Busca despesas de um deputado"""
-    url = f"{API_BASE}/deputados/{deputado_id}/despesas?ano={year}&mes={month}&itens=100"
-    response = requests.get(url, timeout=30)
-    if response.status_code == 200:
-        root = ET.fromstring(response.content)
-        despesas = []
-        for reg in root.findall('.//registroCotas'):
-            despesas.append({
-                'ano': reg.find('ano').text,
-                'mes': reg.find('mes').text,
-                'tipoDespesa': reg.find('tipoDespesa').text,
-                'valorLiquido': float(reg.find('valorLiquido').text.replace('-', '')),
-                'dataDocumento': reg.find('dataDocumento').text,
-                'nomeFornecedor': reg.find('nomeFornecedor').text
-            })
-        return despesas
+    """Busca despesas de um deputado (JSON)"""
+    url = f"{API_BASE}/deputados/{deputado_id}/despesas?ano={year}&mes={month}&itens=100&formato=json"
+    try:
+        response = requests.get(url, timeout=30)
+        if response.status_code == 200:
+            data = response.json()
+            despesas = []
+            for reg in data.get('dados', []):
+                despesas.append({
+                    'ano': reg.get('ano'),
+                    'mes': reg.get('mes'),
+                    'tipoDespesa': reg.get('tipoDespesa'),
+                    'valorLiquido': float(str(reg.get('valorLiquido', 0)).replace('-', '')),
+                    'dataDocumento': reg.get('dataDocumento'),
+                    'nomeFornecedor': reg.get('nomeFornecedor')
+                })
+            return despesas
+    except Exception as e:
+        st.error(f"Erro ao buscar despesas: {e}")
     return []
 
 st.sidebar.markdown("## ⚙️ Configurações")
@@ -62,8 +59,8 @@ if deputados:
     st.sidebar.markdown("### Selecione Deputados")
     selected_deps = st.sidebar.multiselect(
         "Deputados",
-        [f"{d['nome']} ({d['partido']}-{d['uf']})" for d in deputados[:50]],
-        default=[f"{deputados[0]['nome']} ({deputados[0]['partido']}-{deputados[0]['uf']})"]
+        [f"{d['nome']} ({d['siglaPartido']}-{d['siglaUf']})" for d in deputados[:50]],
+        default=[f"{deputados[0]['nome']} ({deputados[0]['siglaPartido']}-{deputados[0]['siglaUf']})"] if deputados else []
     )
 
     if st.sidebar.button("📥 Carregar Dados", use_container_width=True):
@@ -77,8 +74,8 @@ if deputados:
                     for d in despesas:
                         d.update({
                             'nome': dep['nome'],
-                            'partido': dep['partido'],
-                            'uf': dep['uf']
+                            'partido': dep['siglaPartido'],
+                            'uf': dep['siglaUf']
                         })
                         all_data.append(d)
 
@@ -104,8 +101,9 @@ if not df.empty:
     with col1:
         st.subheader("Gastos por Tipo")
         if 'tipoDespesa' in df.columns:
+            by_type = df.groupby('tipoDespesa')['valorLiquido'].sum().reset_index()
             fig = px.bar(
-                df.groupby('tipoDespesa')['valorLiquido'].sum().reset_index(),
+                by_type,
                 x='tipoDespesa', y='valorLiquido',
                 title="Gastos por Tipo de Despesa",
                 labels={'tipoDespesa': 'Tipo', 'valorLiquido': 'Valor (R$)'}
