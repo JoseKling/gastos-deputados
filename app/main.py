@@ -70,7 +70,6 @@ if deputados:
         with st.spinner("Carregando dados da API..."):
             all_data = []
             for selection in selected_deps:
-                # Extrair ID do nome
                 nome = selection.split('(')[0].strip()
                 dep = next((d for d in deputados if d['nome'] == nome), None)
                 if dep:
@@ -136,54 +135,4 @@ st.markdown("---")
 st.markdown("""
 **Fontes:** [Dados Abertos Câmara](https://dadosabertos.camara.leg.br/)
 | **Dicas:** Use o menu lateral (☰) | Gire o celular para ver melhor
-""")
-            st.plotly_chart(fig, use_container_width=True)
-
-elif page == "📈 Por Tipo" and not df.empty:
-    st.header("📈 Análise por Tipo de Gasto")
-    if 'txTipoDespesa' in df.columns:
-        by_type = df.groupby('txTipoDespesa')['txValorLiquido'].agg(['sum', 'count', 'mean']).reset_index()
-        st.dataframe(by_type, use_container_width=True)
-        fig = px.pie(by_type, names='txTipoDespesa', values='sum', title="Distribuição por Tipo")
-        st.plotly_chart(fig, use_container_width=True)
-
-elif page == "👥 Por Deputado" and not df.empty:
-    st.header("👥 Análise por Deputado")
-    if 'txNomeParlamentar' in df.columns:
-        by_dep = df.groupby('txNomeParlamentar')['txValorLiquido'].agg(['sum', 'count', 'mean']).reset_index()
-        st.dataframe(by_dep.sort_values('sum', ascending=False), use_container_width=True, height=400)
-
-elif page == "🏛️ Por Partido" and not df.empty:
-    st.header("🏛️ Análise por Partido")
-    if 'sgPartido' in df.columns:
-        by_party = df.groupby('sgPartido')['txValorLiquido'].agg(['sum', 'count', 'mean']).reset_index()
-        st.dataframe(by_party.sort_values('sum', ascending=False), use_container_width=True)
-        fig = px.pie(by_party, names='sgPartido', values='sum', title="Gastos por Partido")
-        st.plotly_chart(fig, use_container_width=True)
-
-elif page == "🗺️ Por Estado" and not df.empty:
-    st.header("🗺️ Análise por Estado")
-    if 'sgUF' in df.columns:
-        by_state = df.groupby('sgUF')['txValorLiquido'].agg(['sum', 'count', 'mean']).reset_index()
-        st.dataframe(by_state.sort_values('sum', ascending=False), use_container_width=True)
-        fig = px.bar(by_state, x='sgUF', y='sum', title="Gastos por Estado")
-        st.plotly_chart(fig, use_container_width=True)
-
-elif page == "🔍 Anomalias" and not df.empty:
-    st.header("🔍 Detecção de Anomalias")
-    if 'txValorLiquido' in df.columns:
-        threshold = st.slider("Limite Z-Score", 1.0, 5.0, 3.0, 0.1)
-        mean_val = df['txValorLiquido'].mean()
-        std_val = df['txValorLiquido'].std()
-        if std_val > 0:
-            df['z_score'] = (df['txValorLiquido'] - mean_val) / std_val
-            anomalies = df[abs(df['z_score']) > threshold].sort_values('z_score', ascending=False)
-            st.write(f"**Anomalias encontradas:** {len(anomalies)}")
-            st.dataframe(anomalies[['txNomeParlamentar', 'txTipoDespesa', 'txValorLiquido', 'z_score']],
-                        use_container_width=True)
-
-st.markdown("---")
-st.markdown("""
-**Fontes:** [Câmara dos Deputados - CEAP](http://www2.camara.leg.br/transparencia/cota-para-exercicio-da-atividade-parlamentar)
-| **Dicas:** Use o menu lateral (☰) para navegar | Gire o celular para ver melhor os gráficos
 """)
