@@ -23,7 +23,11 @@ The application is split into:
 
 ## Local cache
 
-API responses are stored as JSON files in `.cache/gastos-deputados/` (ignored by Git). The cache survives Streamlit restarts and is keyed by the complete request URL:
+API responses are stored as JSON payloads in the SQLite database
+`.cache/gastos-deputados/cache.sqlite3` (ignored by Git). The cache survives
+Streamlit restarts and is keyed by the complete request URL. The same database
+contains metadata and indexes for lookup by deputy, year, and month. Existing
+JSON cache files are imported once and left in place as a backup:
 
 - only selected deputies and the selected months are requested;
 - every pagination page is cached separately, so a missing page does not require re-downloading earlier pages;
