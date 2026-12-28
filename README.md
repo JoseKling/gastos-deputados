@@ -33,6 +33,23 @@ API responses are stored as JSON files in `.cache/gastos-deputados/` (ignored by
 
 Enable **Forçar download (ignorar cache)** in the sidebar to bypass cached responses and download fresh data. Set the `GASTOS_CACHE_DIR` environment variable to use a different cache directory.
 
+## Evolução patrimonial (TSE)
+
+A aba **💼 Patrimônio** consulta os arquivos públicos oficiais do TSE
+(`consulta_cand_YYYY.zip` e `bem_candidato_YYYY.zip`) para deputados federais.
+Ela permite:
+
+- selecionar vários candidatos para comparar a evolução do patrimônio em um gráfico;
+- selecionar um único candidato para inspecionar a lista de bens de cada eleição;
+- filtrar a lista por UF, nome ou partido e escolher as eleições da comparação.
+
+Os dados processados são mantidos no cache local por 24 horas. O botão **Forçar
+download (ignorar cache)** da sidebar também atualiza estas consultas. Os valores
+representam os bens declarados em cada eleição, não uma série anual contínua. Como
+os identificadores sequenciais do TSE mudam entre eleições, a correspondência usa
+nome normalizado, UF e, quando necessário, partido; revise os alertas exibidos na
+tela antes de interpretar a série.
+
 ## Tests
 
 ```bash

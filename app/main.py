@@ -26,6 +26,7 @@ from app.views import (  # noqa: E402
     show_deputy,
     show_expense_type,
     show_overview,
+    show_patrimony,
     show_party,
     show_reports,
     show_state,
@@ -64,6 +65,7 @@ def main():
             "🗺️ Por Estado",
             "🔍 Anomalias",
             "📅 Temporal",
+            "💼 Patrimônio",
             "🏢 Fornecedores",
             "📄 Relatórios",
         ],
@@ -168,10 +170,14 @@ def main():
         "🗺️ Por Estado": show_state,
         "🔍 Anomalias": show_anomalies,
         "📅 Temporal": show_temporal,
+        "💼 Patrimônio": show_patrimony,
         "🏢 Fornecedores": show_suppliers,
         "📄 Relatórios": show_reports,
     }
-    pages[page](df)
+    if page == "💼 Patrimônio":
+        pages[page](refresh=refresh)
+    else:
+        pages[page](df)
 
     st.markdown("---")
     st.markdown(
